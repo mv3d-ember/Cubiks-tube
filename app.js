@@ -66,6 +66,7 @@ $('logoutBtn').addEventListener('click', async () => {
 function showAuth() {
   $('app').classList.add('hidden');
   $('auth').classList.remove('hidden');
+  document.querySelector('.tab[data-mode=login]').click();
   Cube.build3D($('authCube'));
   $('username').focus();
 }
@@ -407,6 +408,10 @@ const onsets = [];         // timestamps (performance.now) where your voice star
 $('micBtn').addEventListener('click', () => (state.mic ? stopMic() : startMic()));
 
 async function startMic() {
+  if (!window.isSecureContext || !navigator.mediaDevices) {
+    toast('The mic only works on https:// sites. Turn on HTTPS / SSL for your domain, then open https://' + location.host, 9000);
+    return;
+  }
   if (!SR) {
     toast('Voice needs Chrome or Edge (this browser has no speech recognition). Spacebar still works!', 7000);
     return;
@@ -778,5 +783,6 @@ function confetti(count) {
     showAuth();
   }
   if (!SR) $('micLabel').textContent = 'Voice: use Chrome/Edge';
+  if (!window.isSecureContext) document.querySelectorAll('.https-warn').forEach(el => el.classList.remove('hidden'));
   if (location.protocol === 'file:') toast('Tip: voice works best when the site is on your domain (https), not opened as a file.', 7000);
 })();

@@ -23,6 +23,7 @@
         <button class="tab active" data-mode="login">Log in</button>
         <button class="tab" data-mode="register">Sign up</button>
       </div>
+      <p class="https-warn hidden">⚠️ This site is on <b>http</b>, not <b>https</b>, so the microphone is blocked. Spacebar and tapping still work. Turn on HTTPS for your domain to use voice.</p>
       <form id="authForm" autocomplete="on">
         <label>Username<input id="username" name="username" autocomplete="username" required minlength="3" maxlength="20"></label>
         <label>Password<input id="password" name="password" type="password" autocomplete="current-password" required minlength="4"></label>
@@ -73,6 +74,7 @@
         </div>
 
         <div class="glass mic-card">
+          <p class="https-warn hidden" style="grid-column:1/-1;margin:0">⚠️ This site is on <b>http</b>, not <b>https</b>, so the microphone is blocked. Spacebar and tapping still work. Turn on HTTPS for your domain to use voice.</p>
           <button class="mic-btn" id="micBtn" aria-pressed="false">
             <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
             <span id="micLabel">Turn on mic</span>

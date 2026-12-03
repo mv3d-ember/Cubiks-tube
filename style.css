@@ -89,6 +89,7 @@ form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(54, 2
 .check input { accent-color: var(--accent); width: 17px; height: 17px; }
 .check.small { font-size: 13px; color: var(--muted); margin-top: 10px; }
 #authBtn { width: 100%; margin-top: 4px; }
+.https-warn { background: rgba(255, 204, 51, .1); border: 1px solid rgba(255, 204, 51, .45); color: #ffe6a3; border-radius: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.4; text-align: left; margin: 0 0 16px; }
 .fineprint { color: var(--muted); font-size: 13px; margin: 14px 0 0; line-height: 1.4; }
 .error { color: var(--bad); min-height: 1.2em; margin: 12px 0 0; font-weight: 600; }
 
