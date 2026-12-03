@@ -17,6 +17,7 @@ const state = {
 // ======================================================================
 const api = Store.api; // everything is saved in this browser (see store.js)
 
+$('unsupported').addEventListener('click', () => $('unsupported').classList.add('hidden'));
 function toast(msg, ms = 4000, ok = false) {
   const t = $('unsupported');
   t.textContent = msg;
@@ -407,49 +408,109 @@ const onsets = [];         // timestamps (performance.now) where your voice star
 
 $('micBtn').addEventListener('click', () => (state.mic ? stopMic() : startMic()));
 
+const UA = navigator.userAgent;
+const IS_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IOS_BROWSER = /CriOS/.test(UA) ? 'Chrome' : /EdgiOS/.test(UA) ? 'Edge' : /FxiOS/.test(UA) ? 'Firefox' : 'Safari';
+
+// Explain exactly why the mic failed and how to fix it on this device.
+function micHelp(err) {
+  const name = (err && (err.name || err.error)) || 'Error';
+  if (name === 'NotFoundError' || name === 'audio-capture' && !IS_IOS)
+    return "No microphone found. Plug one in (or check it isn't muted), then try again.";
+  if (name === 'NotReadableError')
+    return 'Another app is using the microphone (FaceTime, Discord, Zoom…). Close it and try again.';
+  if (name === 'NotAllowedError' || name === 'not-allowed' || name === 'service-not-allowed' || name === 'SecurityError') {
+    if (IS_IOS) return `The mic is blocked before the website can even ask. Fix it on the iPad:\n` +
+      `1. Open the Settings app → scroll down to ${IOS_BROWSER} → turn on Microphone` +
+      (IOS_BROWSER === 'Safari' ? ' (Settings → Apps → Safari → Microphone → Ask/Allow)' : '') + `.\n` +
+      `2. Check Settings → Screen Time → Content & Privacy Restrictions → Microphone is set to Allow.\n` +
+      `3. Speech: Settings → General → Keyboard → Enable Dictation must be on.\n` +
+      `4. Fully close ${IOS_BROWSER} (swipe it away), reopen this page, tap Turn on mic.`;
+    return 'The mic is blocked for this site. Click the icon at the left of the address bar → ' +
+      'Site settings → Microphone → Allow, then reload the page. Also check your computer allows the browser to use the mic.';
+  }
+  return `Couldn't start the mic (${name}). Try reloading the page.`;
+}
+
+let micErr = null; // the getUserMedia error, if voice is running without the sound meter
+
 async function startMic() {
   if (!window.isSecureContext || !navigator.mediaDevices) {
     toast('The mic only works on https:// sites. Turn on HTTPS / SSL for your domain, then open https://' + location.host, 9000);
     return;
   }
   if (!SR) {
-    toast('Voice needs Chrome or Edge (this browser has no speech recognition). Spacebar still works!', 7000);
+    toast(IS_IOS ? `${IOS_BROWSER} on this iPad has no speech recognition. Try Safari, or use the spacebar / tap the timer.`
+      : 'Voice needs Chrome or Edge (this browser has no speech recognition). Spacebar still works!', 9000);
     return;
   }
+  // Make the AudioContext now, while we're still inside the tap (iPad requires that).
+  const AC = window.AudioContext || window.webkitAudioContext;
+  audioCtx = new AC();
+  audioCtx.resume?.();
+  micErr = null;
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-  } catch {
-    toast('Microphone permission was blocked. Allow it in the address bar and try again.', 7000);
-    return;
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (err) {
+    // No raw mic access. Speech recognition has its own permission, so still try it
+    // (just without the sound meter and latency fix).
+    console.warn('getUserMedia failed:', err);
+    micErr = err;
+    audioCtx.close(); audioCtx = null;
   }
   state.mic = true;
   $('micBtn').classList.add('on');
   $('micBtn').setAttribute('aria-pressed', 'true');
   $('micLabel').textContent = 'Listening…';
 
-  // volume meter + onset detection
-  audioCtx = new AudioContext();
+  if (micStream) startMeter();
+  startRecognition();
+}
+
+function startMeter() {
   analyser = audioCtx.createAnalyser();
   analyser.fftSize = 1024;
   audioCtx.createMediaStreamSource(micStream).connect(analyser);
   runMeter();
+}
+function stopMeter() {
+  if (micStream) micStream.getTracks().forEach(t => t.stop());
+  if (audioCtx) audioCtx.close();
+  cancelAnimationFrame(meterRaf);
+  micStream = audioCtx = analyser = null;
+  drawMeter([]);
+}
 
-  // speech recognition
+function startRecognition() {
   rec = new SR();
   rec.continuous = true;
   rec.interimResults = true; // react as soon as the word appears, not after the sentence ends
   rec.lang = 'en-US';
   rec.maxAlternatives = 1;
   rec.onresult = onSpeech;
+  rec.onstart = () => {
+    if (micErr) toast('Voice is on ✔ (sound meter and latency fix are off on this device)', 5000, true);
+    micErr = null;
+  };
   rec.onerror = e => {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { toast('Speech recognition not allowed.'); stopMic(); }
-    else if (e.error === 'network') toast('Speech recognition needs internet (Chrome sends audio to Google).');
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      toast(micHelp(micErr || e), 30000);
+      stopMic();
+    } else if (e.error === 'audio-capture' && micStream) {
+      // some devices (iPad) can't share the mic between the meter and speech: drop the meter
+      stopMeter();
+    } else if (e.error === 'audio-capture') {
+      toast(micHelp(micErr || e), 30000);
+      stopMic();
+    } else if (e.error === 'network') {
+      toast('Speech recognition needs internet (your browser sends the audio to its speech service).');
+    }
   };
-  rec.onend = () => { // Chrome stops after silence — keep it alive
+  rec.onend = () => { // recognition stops after silence — keep it alive
     seenWords = new Map();
-    if (state.mic) setTimeout(() => { try { rec.start(); } catch {} }, 150);
+    if (state.mic) setTimeout(() => { try { rec && rec.start(); } catch {} }, 150);
   };
-  rec.start();
+  try { rec.start(); } catch (err) { toast(micHelp(err), 30000); stopMic(); }
 }
 
 function stopMic() {
@@ -458,11 +519,7 @@ function stopMic() {
   $('micBtn').setAttribute('aria-pressed', 'false');
   $('micLabel').textContent = 'Turn on mic';
   if (rec) { rec.onend = null; try { rec.stop(); } catch {} rec = null; }
-  if (micStream) micStream.getTracks().forEach(t => t.stop());
-  if (audioCtx) audioCtx.close();
-  cancelAnimationFrame(meterRaf);
-  micStream = audioCtx = analyser = null;
-  drawMeter([]);
+  stopMeter();
 }
 
 function onSpeech(e) {

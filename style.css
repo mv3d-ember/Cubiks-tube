@@ -230,7 +230,8 @@ form input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(54, 2
 .toast {
   position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 60;
   background: #2a1020; border: 1px solid var(--bad); color: #fff; padding: 12px 18px; border-radius: 12px;
-  max-width: calc(100% - 32px); font-weight: 600;
+  max-width: min(640px, calc(100% - 32px)); font-weight: 600;
+  white-space: pre-line; line-height: 1.45; cursor: pointer;
 }
 
 
