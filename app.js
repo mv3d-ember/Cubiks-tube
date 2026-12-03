@@ -15,20 +15,12 @@ const state = {
 // ======================================================================
 //  API
 // ======================================================================
-async function api(method, url, body) {
-  const res = await fetch(url, {
-    method,
-    headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error || 'Request failed'), { status: res.status });
-  return data;
-}
+const api = Store.api; // everything is saved in this browser (see store.js)
 
-function toast(msg, ms = 4000) {
+function toast(msg, ms = 4000, ok = false) {
   const t = $('unsupported');
   t.textContent = msg;
+  t.classList.toggle('ok', ok);
   t.classList.remove('hidden');
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => t.classList.add('hidden'), ms);
@@ -253,6 +245,31 @@ $('lastActions').addEventListener('click', e => {
   const p = btn.dataset.pen;
   if (p === 'del') { deleteSolve(last.id); setPhase('idle'); $('timer').textContent = '0.00'; }
   else setPenalty(last.id, p === 'ok' ? null : p);
+});
+
+// ---------- backup / restore (move times between devices) ----------
+$('exportBtn').addEventListener('click', () => {
+  const data = Store.exportData();
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `cubevoice-${data.username}-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('importBtn').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const added = Store.importData(JSON.parse(await file.text()));
+    state.solves = (await api('GET', '/api/solves')).solves;
+    renderAll();
+    toast(`Imported ${added} solve${added === 1 ? '' : 's'} ✔`, 4000, true);
+  } catch (err) {
+    toast(err instanceof SyntaxError ? "That file isn't a CubeVoice backup" : err.message);
+  }
 });
 
 // ======================================================================
@@ -761,4 +778,5 @@ function confetti(count) {
     showAuth();
   }
   if (!SR) $('micLabel').textContent = 'Voice: use Chrome/Edge';
+  if (location.protocol === 'file:') toast('Tip: voice works best when the site is on your domain (https), not opened as a file.', 7000);
 })();

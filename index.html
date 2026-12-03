@@ -29,6 +29,7 @@
         <label class="check"><input type="checkbox" id="remember" checked> <span>Remember me (30 days)</span></label>
         <button class="btn primary" type="submit" id="authBtn">Log in</button>
         <p id="authError" class="error" role="alert"></p>
+        <p class="fineprint">Your account and times are saved in this browser. Use <b>Backup</b> / <b>Restore</b> to move them to another device.</p>
       </form>
     </div>
   </section>
@@ -39,6 +40,9 @@
       <h1 class="logo small">CUBE<span>VOICE</span></h1>
       <div class="top-right">
         <span class="user" id="who"></span>
+        <button class="btn ghost" id="exportBtn" title="Download a backup file of your times">Backup</button>
+        <button class="btn ghost" id="importBtn" title="Load times from a backup file">Restore</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
         <button class="btn ghost" id="logoutBtn">Log out</button>
       </div>
     </header>
@@ -110,6 +114,7 @@
   </section>
 
   <div id="unsupported" class="toast hidden"></div>
+  <script src="store.js"></script>
   <script src="cube.js"></script>
   <script src="app.js"></script>
 </body>
