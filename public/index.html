@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CubeVoice Timer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- animated background -->
+  <canvas id="bg"></canvas>
+  <canvas id="confetti"></canvas>
+
+  <!-- ============ LOGIN ============ -->
+  <section id="auth" class="screen hidden">
+    <div class="auth-card glass">
+      <div class="hero-cube" aria-hidden="true"><div class="cube3d" id="authCube"></div></div>
+      <h1 class="logo">CUBE<span>VOICE</span></h1>
+      <p class="tag">Say <b>"start"</b>. Solve. Say <b>"done"</b>.</p>
+      <div class="tabs">
+        <button class="tab active" data-mode="login">Log in</button>
+        <button class="tab" data-mode="register">Sign up</button>
+      </div>
+      <form id="authForm" autocomplete="on">
+        <label>Username<input id="username" name="username" autocomplete="username" required minlength="3" maxlength="20"></label>
+        <label>Password<input id="password" name="password" type="password" autocomplete="current-password" required minlength="4"></label>
+        <label class="check"><input type="checkbox" id="remember" checked> <span>Remember me (30 days)</span></label>
+        <button class="btn primary" type="submit" id="authBtn">Log in</button>
+        <p id="authError" class="error" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ APP ============ -->
+  <section id="app" class="screen hidden">
+    <header class="topbar">
+      <h1 class="logo small">CUBE<span>VOICE</span></h1>
+      <div class="top-right">
+        <span class="user" id="who"></span>
+        <button class="btn ghost" id="logoutBtn">Log out</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- left: timer -->
+      <div class="timer-col">
+        <div class="glass scramble-card">
+          <div class="scramble-head">
+            <span class="label">SCRAMBLE</span>
+            <button class="btn tiny" id="newScramble" title="New scramble">↻ New</button>
+          </div>
+          <div id="scramble" class="scramble"></div>
+          <div id="net" class="net" aria-label="Scrambled cube preview"></div>
+        </div>
+
+        <div class="glass timer-card" id="timerCard">
+          <div class="state-pill" id="statePill">READY</div>
+          <div id="timer" class="timer">0.00</div>
+          <div class="hint" id="hint">Say <b>"start"</b> — or press <kbd>Space</kbd></div>
+          <div class="pr-banner" id="prBanner"></div>
+          <div class="last-actions hidden" id="lastActions">
+            <button class="btn tiny" data-pen="ok">OK</button>
+            <button class="btn tiny" data-pen="+2">+2</button>
+            <button class="btn tiny" data-pen="DNF">DNF</button>
+            <button class="btn tiny danger" data-pen="del">Delete</button>
+          </div>
+        </div>
+
+        <div class="glass mic-card">
+          <button class="mic-btn" id="micBtn" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+            <span id="micLabel">Turn on mic</span>
+          </button>
+          <canvas id="meter" class="meter" width="300" height="48"></canvas>
+          <div class="heard"><span class="label">HEARD</span> <span id="heard">…</span></div>
+          <label class="check small"><input type="checkbox" id="compensate" checked> <span>Latency fix (stop at the moment you start talking)</span></label>
+        </div>
+      </div>
+
+      <!-- right: stats -->
+      <div class="stats-col">
+        <div class="tiles" id="tiles"></div>
+
+        <div class="glass chart-card">
+          <div class="chart-head">
+            <span class="label">PROGRESS</span>
+            <div class="legend">
+              <span><i class="sw single"></i>Single</span>
+              <span><i class="sw ao5"></i>Ao5</span>
+              <span><i class="sw pb"></i>PB</span>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chart"></canvas>
+            <div class="tooltip hidden" id="tooltip"></div>
+          </div>
+        </div>
+
+        <div class="glass history-card">
+          <div class="chart-head">
+            <span class="label">HISTORY</span>
+            <button class="btn tiny danger" id="clearAll">Clear all</button>
+          </div>
+          <ol id="history" class="history"></ol>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <div id="unsupported" class="toast hidden"></div>
+  <script src="cube.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
